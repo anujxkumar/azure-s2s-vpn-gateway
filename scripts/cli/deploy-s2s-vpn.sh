@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Deploy an Azure S2S VPN with Azure CLI (static routing; see README for BGP).
 # Usage: RG=rg-hub-network LOC=eastus ONPREM_IP=203.0.113.10 ONPREM_PREFIX=10.10.0.0/16 KV=kv-net ./deploy-s2s-vpn.sh
-set -euo pipefail
+#        (omit KV to be prompted for the pre-shared key)
+set -eo pipefail
 
-: "$RG" "$LOC" "$ONPREM_IP" "$ONPREM_PREFIX"
-KV="$KV"
+for v in RG LOC ONPREM_IP ONPREM_PREFIX; do
+  if [ -z "$(printenv $v)" ]; then echo "Set $v first"; exit 1; fi
+done
 VNET=vnet-hub
 SKU=VpnGw1AZ
 
