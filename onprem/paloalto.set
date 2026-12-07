@@ -1,0 +1,33 @@
+# Palo Alto -> Azure VPN Gateway (route-based, IKEv2)
+# Configure mode. Placeholders: <AZURE_GW_IP>, <PSK_FROM_VAULT>, <WAN_IF>.
+
+set network ike crypto-profiles ike-crypto-profiles AZURE-IKE encryption aes-256-cbc
+set network ike crypto-profiles ike-crypto-profiles AZURE-IKE hash sha256
+set network ike crypto-profiles ike-crypto-profiles AZURE-IKE dh-group group14
+set network ike crypto-profiles ike-crypto-profiles AZURE-IKE lifetime seconds 28800
+
+set network ike crypto-profiles ipsec-crypto-profiles AZURE-IPSEC esp encryption aes-256-cbc
+set network ike crypto-profiles ipsec-crypto-profiles AZURE-IPSEC esp authentication sha256
+set network ike crypto-profiles ipsec-crypto-profiles AZURE-IPSEC dh-group group14
+set network ike crypto-profiles ipsec-crypto-profiles AZURE-IPSEC lifetime seconds 27000
+
+set network interface tunnel units tunnel.50 comment "to Azure"
+set zone VPN-AZURE network layer3 tunnel.50
+set network virtual-router default interface tunnel.50
+
+set network ike gateway GW-AZURE protocol version ikev2
+set network ike gateway GW-AZURE protocol ikev2 ike-crypto-profile AZURE-IKE
+set network ike gateway GW-AZURE protocol ikev2 dpd enable yes
+set network ike gateway GW-AZURE authentication pre-shared-key key <PSK_FROM_VAULT>
+set network ike gateway GW-AZURE local-address interface <WAN_IF>
+set network ike gateway GW-AZURE peer-address ip <AZURE_GW_IP>
+
+set network tunnel ipsec TUN-AZURE tunnel-interface tunnel.50
+set network tunnel ipsec TUN-AZURE auto-key ike-gateway GW-AZURE
+set network tunnel ipsec TUN-AZURE auto-key ipsec-crypto-profile AZURE-IPSEC
+# Route-based Azure gateway: no proxy-IDs needed (0.0.0.0/0)
+
+set network virtual-router default routing-table ip static-route AZURE-VNET destination 10.100.0.0/16 interface tunnel.50
+
+set rulebase security rules "Trust-to-Azure" from Trust to VPN-AZURE source any destination 10.100.0.0/16 application any service application-default action allow
+set rulebase security rules "Azure-to-Trust" from VPN-AZURE to Trust source 10.100.0.0/16 destination any application any service application-default action allow
