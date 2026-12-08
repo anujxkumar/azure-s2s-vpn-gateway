@@ -15,6 +15,17 @@ Deployment options in this repo (pick one; all build the same thing):
 
 ---
 
+## Contents
+- [1. Overview & scope](#1-overview--scope)
+- [2. Review / discovery](#2-review--discovery)
+- [3. Planning](#3-planning)
+- [4. Deployment / configuration](#4-deployment--configuration)
+- [5. Validation & testing](#5-validation--testing)
+- [6. Rollback](#6-rollback)
+- [7. Common pitfalls (from Microsoft and vendor documentation)](#7-common-pitfalls-from-microsoft-and-vendor-documentation)
+- [8. Lessons learned (to apply on every build)](#8-lessons-learned-to-apply-on-every-build)
+- [References](#references)
+
 ## 1. Overview & scope
 
 ~~~mermaid
@@ -31,7 +42,7 @@ flowchart LR
 ~~~
 
 **In scope:** resource group, VNet, GatewaySubnet, Standard public IP(s), virtual network gateway, local network gateway, connection with a custom IPsec/IKE policy, optional BGP and active-active, on-prem firewall configuration, validation and monitoring.
-**Out of scope:** ExpressRoute, Virtual WAN, point-to-site (see [azure-p2s-vpn-entra-id](https://github.com/kumarxanuj/azure-p2s-vpn-entra-id)).
+**Out of scope:** ExpressRoute, Virtual WAN, point-to-site (see [azure-p2s-vpn-entra-id](https://github.com/anujxkumar/azure-p2s-vpn-entra-id)).
 
 ---
 
@@ -102,6 +113,34 @@ Check the current SKU table in the Microsoft docs before ordering. Throughput fi
 ---
 
 ## 4. Deployment / configuration
+### Run it (pick one method)
+Each method builds Phases 1–4 below. Fill in your own names, prefixes and public IP first.
+
+**Azure PowerShell** with [`Deploy-S2SVpn.ps1`](scripts/powershell/Deploy-S2SVpn.ps1) (see its `param()` block for the PSK, BGP and SKU options):
+```powershell
+Connect-AzAccount
+Set-AzContext -Subscription '<subscription>'
+.\scripts\powershell\Deploy-S2SVpn.ps1 -ResourceGroup rg-hub-network -Location eastus `
+    -OnPremPublicIp 203.0.113.10 -OnPremPrefixes '10.10.0.0/16' `
+    -VNetName vnet-hub -VNetPrefix '10.100.0.0/16' -GatewaySubnet '10.100.255.0/27'
+```
+**Azure CLI** with [`deploy-s2s-vpn.sh`](scripts/cli/deploy-s2s-vpn.sh): edit the variables at the top, then in Cloud Shell (bash):
+```bash
+bash scripts/cli/deploy-s2s-vpn.sh
+```
+**Terraform** in [`terraform/`](terraform/): copy [`terraform.tfvars.example`](terraform/terraform.tfvars.example) to `terraform.tfvars`, fill it in, then:
+```bash
+cd terraform
+terraform init
+terraform plan -out s2s.tfplan
+terraform apply s2s.tfplan
+```
+**On-prem side:** [`onprem/fortigate.conf`](onprem/fortigate.conf), [`onprem/paloalto.set`](onprem/paloalto.set), [`onprem/sonicwall.md`](onprem/sonicwall.md).
+
+**Validate** with [`Test-S2SVpn.ps1`](scripts/powershell/Test-S2SVpn.ps1):
+```powershell
+.\scripts\powershell\Test-S2SVpn.ps1 -ResourceGroup rg-hub-network -GatewayName vgw-hub -ConnectionName cn-onprem -TestNicName nic-test-vm
+```
 
 ### Phase 1: Network foundation
 1. Create the resource group and VNet with a workload subnet.
@@ -127,7 +166,7 @@ Check the current SKU table in the Microsoft docs before ordering. Throughput fi
 11. Build the matching side from [`onprem/`](onprem/): IKE gateway pointing to the Azure gateway IP, identical crypto, tunnel interface, routes (or BGP neighbor), security policies in both directions with NAT disabled.
 
 ### Phase 6: Routing inside Azure
-12. If traffic must pass through an Azure Firewall or NVA, add a UDR on GatewaySubnet that sends spoke prefixes to the firewall, and UDRs on spokes that send on-prem prefixes to the firewall. See [azure-firewall-hub-spoke](https://github.com/kumarxanuj/azure-firewall-hub-spoke).
+12. If traffic must pass through an Azure Firewall or NVA, add a UDR on GatewaySubnet that sends spoke prefixes to the firewall, and UDRs on spokes that send on-prem prefixes to the firewall. See [azure-firewall-hub-spoke](https://github.com/anujxkumar/azure-firewall-hub-spoke).
 13. For hub-spoke, enable **Use remote gateway** on the spoke peering and **Allow gateway transit** on the hub peering.
 
 ---
@@ -184,12 +223,24 @@ These are well-known issues documented by Microsoft and firewall vendors, listed
 3. Keep the PSK in Key Vault and read it at deploy time.
 4. Turn on diagnostic logs (GatewayDiagnosticLog, TunnelDiagnosticLog, IKEDiagnosticLog, RouteDiagnosticLog) to Log Analytics on day one.
 
-## 9. Handover checklist
-- [ ] Topology diagram with both public IPs and all prefixes
-- [ ] Crypto worksheet (no PSK in the document; Key Vault reference only)
-- [ ] Validation results from `Test-S2SVpn.ps1`
-- [ ] Diagnostic settings and an alert on TunnelIngressBytes = 0 for 15 min
-- [ ] On-prem config backup after the change
-
 ## References
-Microsoft Learn: *Create a site-to-site VPN connection in the Azure portal*, *About VPN Gateway SKUs*, *VPN Gateway SKU consolidation and migration*, *Configure custom IPsec/IKE connection policies*, *About BGP with VPN Gateway*, *VPN Gateway diagnostic logs*.
+**Microsoft Learn: VPN Gateway**
+- [Tutorial: create a site-to-site VPN connection in the portal](https://learn.microsoft.com/azure/vpn-gateway/tutorial-site-to-site-portal)
+- [Create a site-to-site connection with PowerShell](https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-create-site-to-site-rm-powershell)
+- [Create a site-to-site connection with Azure CLI](https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-howto-site-to-site-resource-manager-cli)
+- [About VPN Gateway SKUs](https://learn.microsoft.com/azure/vpn-gateway/about-gateway-skus)
+- [VPN Gateway SKU consolidation and migration](https://learn.microsoft.com/azure/vpn-gateway/gateway-sku-consolidation)
+- [Create a VPN gateway (including active-active)](https://learn.microsoft.com/azure/vpn-gateway/tutorial-create-gateway-portal)
+- [Configure custom IPsec/IKE connection policies](https://learn.microsoft.com/azure/vpn-gateway/ipsec-ike-policy-howto)
+- [About BGP with VPN Gateway](https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-bgp-overview)
+- [About VPN devices and IPsec/IKE parameters](https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-about-vpn-devices)
+- [VPN Gateway NAT](https://learn.microsoft.com/azure/vpn-gateway/nat-overview)
+- [Highly available cross-premises connectivity](https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-highlyavailable)
+- [Troubleshoot VPN Gateway with diagnostic logs](https://learn.microsoft.com/troubleshoot/azure/vpn-gateway/troubleshoot-vpn-with-azure-diagnostics)
+- [Network Watcher VPN troubleshoot](https://learn.microsoft.com/azure/network-watcher/vpn-troubleshoot-overview)
+- [Virtual network peering and gateway transit](https://learn.microsoft.com/azure/virtual-network/virtual-network-peering-overview)
+
+**Terraform (azurerm)**
+- [azurerm_virtual_network_gateway](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network_gateway)
+- [azurerm_local_network_gateway](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/local_network_gateway)
+- [azurerm_virtual_network_gateway_connection](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network_gateway_connection)
