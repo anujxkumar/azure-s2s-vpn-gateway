@@ -3,6 +3,13 @@
 > **Use this when:** you need an encrypted IPsec tunnel between an on-premises site (FortiGate, Palo Alto, SonicWall or similar) and an Azure virtual network, optionally with BGP and active-active gateways.
 > **Platforms:** Azure VPN Gateway (AZ SKUs), FortiOS 7.x, PAN-OS 10.x+, SonicOS 7.x  ·  **Effort:** 4–8 h (gateway provisioning alone takes 30–45 min)  ·  **Risk:** Medium
 
+> [!NOTE]
+> **In plain words:** A site-to-site VPN is a permanent, encrypted tunnel between your office firewall and your Azure network, so the two behave like one network. This guide builds both ends of the tunnel, with ready settings for FortiGate, Palo Alto and SonicWall.
+>
+> **Who it helps:** Anyone connecting an office to Azure.  
+> **What you end up with:** A stable tunnel, office and Azure servers able to talk to each other, and monitoring in place.  
+> **Real-world size:** 4–8 hours. Creating the Azure gateway alone takes 30–45 minutes.
+
 **At a glance**
 
 ```mermaid
