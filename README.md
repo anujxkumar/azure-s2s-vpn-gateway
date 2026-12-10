@@ -3,6 +3,16 @@
 > **Use this when:** you need an encrypted IPsec tunnel between an on-premises site (FortiGate, Palo Alto, SonicWall or similar) and an Azure virtual network, optionally with BGP and active-active gateways.
 > **Platforms:** Azure VPN Gateway (AZ SKUs), FortiOS 7.x, PAN-OS 10.x+, SonicOS 7.x  ·  **Effort:** 4–8 h (gateway provisioning alone takes 30–45 min)  ·  **Risk:** Medium
 
+**At a glance**
+
+```mermaid
+flowchart LR
+  OP["On-prem firewall<br/>FortiGate, Palo Alto,<br/>SonicWall"] <-- "IPsec IKEv2" --> GW["Azure VPN gateway"]
+  LNG["Local network gateway<br/>on-prem ranges"] -.-> GW
+  GW --> V["Azure VNet"]
+  V --> SP["Peered spokes<br/>use remote gateway"]
+```
+
 Deployment options in this repo (pick one; all build the same thing):
 
 | Method | Path |
