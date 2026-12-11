@@ -32,6 +32,12 @@ Deployment options in this repo (pick one; all build the same thing):
 
 ---
 
+## See it in action
+
+[![Azure hub-and-spoke simulation with a site-to-site VPN to the office](https://anujxkumar.github.io/assets/shot-azure-brief.jpg)](https://anujxkumar.github.io/azure.html)
+
+*Azure hub-and-spoke simulation with a site-to-site VPN to the office. The simulation uses a fictional company (Contoso) and runs in your browser. [Try it yourself](https://anujxkumar.github.io/azure.html) (free, no sign-up).*
+
 ## Contents
 - [1. Overview & scope](#1-overview--scope)
 - [2. Review / discovery](#2-review--discovery)
@@ -239,6 +245,16 @@ These are well-known issues documented by Microsoft and firewall vendors, listed
 2. Write the crypto worksheet before touching either side, and configure both ends from it.
 3. Keep the PSK in Key Vault and read it at deploy time.
 4. Turn on diagnostic logs (GatewayDiagnosticLog, TunnelDiagnosticLog, IKEDiagnosticLog, RouteDiagnosticLog) to Log Analytics on day one.
+
+## Symptoms and error messages this guide helps with
+
+If you searched for one of these, you're in the right place:
+
+- **Azure site-to-site VPN connection status "Not connected"**: Shared key, IKE/IPsec parameters or local network gateway values don't match.
+- **IKE phase 1 or phase 2 fails between Azure VPN Gateway and an on-prem firewall**: Custom IPsec/IKE policy and traffic selectors.
+- **BGP peer not established on Azure VPN Gateway**: ASN, APIPA/BGP peer addresses and reachability.
+- **Policy-based vs route-based VPN on Azure**: Which one to pick and how to connect to policy-based devices.
+- **Azure VPN Gateway SKU choice and active-active design**: Sizing and high availability.
 
 ## References
 **Microsoft Learn: VPN Gateway**
